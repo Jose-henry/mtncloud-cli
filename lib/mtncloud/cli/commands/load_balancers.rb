@@ -117,6 +117,11 @@ EOT
       print_h1 "Load Balancer Details", lb_access_subtitles(output, network), options
       print cyan
       print_description_list(load_balancer_columns, lb, options)
+      # the plugin could not check the health of every part (its status check failed, or some
+      # parts were not read): unknown is not healthy, so say so
+      if !lb['health_error'].to_s.empty?
+        print yellow, "The load balancer's health could not be fully checked: #{lb['health_error']}.", reset, "\n"
+      end
       if !lb['listeners_error'].to_s.empty?
         lb_print_unread("Listeners", lb['listeners_error'], options)
       else

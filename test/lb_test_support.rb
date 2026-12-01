@@ -77,6 +77,7 @@ module LbTestSupport
   INSTANCE_MEMBER_TAGS = ['morpheus:instance', 'morpheus:group:41', 'morpheus:gw:1'] # mtncloud:allow-upstream-name (plugin member tags the CLI hides)
   CLUSTER_MEMBER_TAGS = ['morpheus:instance', 'morpheus:group:cluster:7:worker'] # mtncloud:allow-upstream-name (plugin member tags the CLI hides)
   EXTERNAL_MEMBER_TAG = 'morpheus:external' # mtncloud:allow-upstream-name (plugin member tag the CLI hides)
+  STATUS_TREE_ERROR = 'Get status tree failed: octavia timed out' # mtncloud:allow-cloud-name (a cloud error the plugin passes on)
   CLOUD_ERROR = 'List members failed: octavia returned 503' # mtncloud:allow-cloud-name (a cloud error the plugin passes on)
 
   def listener_http
@@ -246,6 +247,17 @@ module LbTestSupport
     answer
   end
 
+  # A read whose status check failed: the plugin leaves the parts as read, has no problem list,
+  # and says why in health_error (applyStatusTree). Everything else read fine.
+  def health_unchecked_answer
+    answer = read_answer
+    lb = answer['result']['loadbalancer']
+    lb.delete('health_problems')
+    lb.delete('health_checked')
+    lb['health_error'] = STATUS_TREE_ERROR
+    answer
+  end
+
   # What `get --json` must show for that answer.
   def visible_read_result(lb_overrides = {}, can_manage: true, network_access: 'owner')
     {'loadbalancer' => visible_load_balancer(lb_overrides), 'canManage' => can_manage, 'networkAccess' => network_access}
@@ -315,7 +327,7 @@ module LbTestSupport
   # Text that must never reach a customer: run details, freshness details, plugin tags, the cloud
   # provider's name and the names the CLI never shows.
   HIDDEN = [/permissionSource/, /"caller"/, /ageMs/, /"fresh"/, /"stale"/, /"source"/, /"provider"/, /"success"/,
-            /provider:/, /success:/, /project_id/, /tenant_id/, /health_checked/, /health_error/, /_origin/,
+            /provider:/, /success:/, /project_id/, /tenant_id/, /health_checked/, /_origin/,
             /mtncloud-req-/, /group:/, /gw:/, /external/, /instance/,
             Regexp.new('morpheus|openstack|octavia|amphora', Regexp::IGNORECASE)] # mtncloud:allow-cloud-name (names the output scan rejects) mtncloud:allow-upstream-name (names the output scan rejects)
 

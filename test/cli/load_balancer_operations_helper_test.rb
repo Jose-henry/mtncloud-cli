@@ -196,7 +196,7 @@ class LoadBalancerOperationsHelperTest < Test::Unit::TestCase
     assert_nothing_hidden(json)
     assert !out.key?('success')
     assert !out['loadbalancer'].key?('provider')
-    %w[project_id tenant_id health_checked health_error].each {|k| assert_no_match(/"#{k}"/, json) }
+    %w[project_id tenant_id health_checked].each {|k| assert_no_match(/"#{k}"/, json) }
     member = out['loadbalancer']['pools'][0]['members'][0]
     assert !member.key?(ORIGIN_FIELD)
     assert_equal [false, 41], [member['orphaned'], member['instanceId']], "orphaned and instanceId are kept"

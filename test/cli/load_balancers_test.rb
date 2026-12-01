@@ -57,6 +57,47 @@ class LoadBalancersCommandTest < Test::Unit::TestCase
     assert_no_match(/could not be counted/, strip_color(output))
   end
 
+  ## health that could not be checked
+
+  UNCHECKED = "The load balancer's health could not be fully checked: Get status tree failed: the load balancer service timed out."
+
+  def test_get_warns_when_health_could_not_be_checked
+    output, result = capture_output { command_with('read' => health_unchecked_answer)[0].get(['web-lb', '--network', '114']) }
+    assert_equal [0, nil], result
+    text = strip_color(output)
+    assert_include text, UNCHECKED
+    assert_no_match(/Problems/, text, "an unchecked read has no problem list, and none is invented")
+    assert_match(/lis-80/, text, "the rest of the read is still shown")
+    assert_match(/pool-web/, text)
+    assert_nothing_hidden(output)
+  end
+
+  def test_unchecked_health_is_kept_in_machine_output
+    {'-j' => ->(o) { JSON.parse(o)['loadbalancer']['health_error'] },
+     '-y' => ->(o) { YAML.safe_load(o)['loadbalancer']['health_error'] }}.each do |flag, read|
+      output, = capture_output { command_with('read' => health_unchecked_answer)[0].get(['web-lb', '--network', '114', flag]) }
+      assert_equal 'Get status tree failed: the load balancer service timed out', read.(output), flag
+      assert_nothing_hidden(output)
+    end
+  end
+
+  def test_a_fully_checked_read_with_no_problems_has_no_warning
+    answer = read_answer({'health_problems' => [], 'operating_status' => 'ONLINE'})
+    output, = capture_output { command_with('read' => answer)[0].get(['web-lb', '--network', '114']) }
+    text = strip_color(output)
+    assert_no_match(/health could not be/, text)
+    assert_no_match(/Problems/, text)
+    output, = capture_output { command_with('read' => answer)[0].get(['web-lb', '--network', '114', '-j']) }
+    lb = JSON.parse(output)['loadbalancer']
+    assert !lb.key?('health_error')
+    assert_equal [], lb['health_problems']
+  end
+
+  def test_parts_not_read_also_say_health_is_not_fully_checked
+    output, = capture_output { command_with('read' => partial_read_answer(:members))[0].get(['web-lb', '--network', '114']) }
+    assert_include strip_color(output), "The load balancer's health could not be fully checked: the members of some pools could not be read, so their status is unknown."
+  end
+
   def test_get_shows_the_load_balancers_problems
     output, = capture_output { command_with('read' => read_answer)[0].get(['web-lb', '--network', '114']) }
     text = strip_color(output)

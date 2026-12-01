@@ -24,8 +24,9 @@ module MtnCloud::Cli::LoadBalancerOperationsHelper
   LB_LOAD_BALANCER_HIDDEN_FIELDS = %w[provider]
   # Fields kept for the plugin's or the cloud's own use, removed at every depth: the cloud project
   # (project_id, tenant_id), how a member was added (it is in the member's tags too), and the
-  # plugin's status diagnostics.
-  LB_PLUGIN_FIELDS = %w[project_id tenant_id morpheus_origin health_checked health_error] # mtncloud:allow-upstream-name (plugin member field removed from output)
+  # counters behind the plugin's status check. health_error is kept: it says the health of the
+  # load balancer's parts could not be fully checked, and is shown as a warning.
+  LB_PLUGIN_FIELDS = %w[project_id tenant_id morpheus_origin health_checked] # mtncloud:allow-upstream-name (plugin member field removed from output)
   # Tags the plugin adds for itself: its request tag, and every tag in its own namespace (the
   # instance, external, group and group-weight markers on members).
   LB_REQUEST_TAG_PREFIX = 'mtncloud-req-'
