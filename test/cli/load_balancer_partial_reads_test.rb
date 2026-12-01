@@ -134,6 +134,41 @@ class LoadBalancerPartialReadsTest < Test::Unit::TestCase
     assert_match(/\| web\s+\| HTTP\s+\| ROUND_ROBIN\s+\| 3\s+\| Unknown\s+\|/, strip_color(output))
   end
 
+  ## an L7 policy's rules not read
+
+  RULES_MSG = "The rules of L7 policy api could not be read: List rules failed: the load balancer service timed out. Run the command again."
+
+  def test_listener_get_shows_every_policy_when_one_policys_rules_could_not_be_read
+    output, result = run_command(MtnCloud::Cli::LoadBalancerListeners, :get, ['web-lb', 'http'], rules_unread_answer)
+    assert_equal [0, nil], result
+    text = strip_color(output)
+    assert_match(/Name: http/, text, "the listener's details are shown")
+    assert_match(/1\s+\| pol-1 \| old\s+\| REDIRECT_TO_URL\s+\| 0\s+\|/, text, "the policy that was read in full")
+    assert_match(/2\s+\| pol-2 \| api\s+\| REDIRECT_TO_POOL\s+\| Unknown\s+\|/, text, "its rule count is unknown, not 0")
+    assert_include text, RULES_MSG
+    assert_nothing_hidden(output)
+  end
+
+  def test_listener_get_works_in_every_format_when_rules_could_not_be_read
+    FORMATS.each do |format|
+      output, result = run_command(MtnCloud::Cli::LoadBalancerListeners, :get, ['web-lb', 'http'], rules_unread_answer, format)
+      assert_equal [0, nil], result, format.join
+      assert_match(/lis-80/, output, format.join)
+      HIDDEN.each {|re| assert_no_match(re, output, format.join) }
+    end
+    output, = run_command(MtnCloud::Cli::LoadBalancerListeners, :get, ['web-lb', 'http'], rules_unread_answer, ['-j'])
+    policies = JSON.parse(output)['listener']['l7policies_expanded']
+    assert_equal ['pol-2', 'pol-1'], policies.collect {|p| p['id'] }
+    assert_equal 'List rules failed: the load balancer service timed out', policies[0]['rules_error']
+    assert !policies[0].key?('rules_expanded')
+  end
+
+  def test_l7_policy_commands_still_require_every_rule
+    msg = "The rules of L7 policy pol-2 could not be read: List rules failed: the load balancer service timed out. Run the command again."
+    assert_unread(MtnCloud::Cli::LoadBalancerL7Policies, :list, ['web-lb', 'http'], rules_unread_answer, msg)
+    assert_unread(MtnCloud::Cli::LoadBalancerL7Policies, :get, ['web-lb', 'http', 'old'], rules_unread_answer, msg)
+  end
+
   ## nothing hidden leaks from a partial read, in any format
 
   def test_partial_reads_hide_the_plugins_own_fields_in_every_format

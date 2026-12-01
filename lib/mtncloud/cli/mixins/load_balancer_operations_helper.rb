@@ -276,19 +276,25 @@ module MtnCloud::Cli::LoadBalancerOperationsHelper
     print yellow, "The #{title.downcase} could not be read: #{lb_text(why)}. Run the command again.", reset, "\n"
   end
 
-  # A listener's L7 policies. When they or their rules could not be read, that is an error, never
-  # an empty list.
+  # A listener's L7 policies with all their rules, for the commands that show rules. When the
+  # policies or any policy's rules could not be read, that is an error, never an empty list.
   def lb_l7_policies(listener)
     if !listener['l7policies_error'].to_s.empty?
       raise lb_error("The listener's L7 policies could not be read: #{lb_text(listener['l7policies_error'])}. Run the command again.", :unexpected, 'read')
     end
-    policies = listener['l7policies_expanded'] || []
+    policies = lb_l7_policies_as_read(listener)
     policies.each do |p|
       if !p['rules_error'].to_s.empty?
         raise lb_error("The rules of L7 policy #{p['id']} could not be read: #{lb_text(p['rules_error'])}. Run the command again.", :unexpected, 'read')
       end
     end
-    policies.sort_by {|p| [p['position'].to_i, p['name'].to_s, p['id'].to_s] }
+    policies
+  end
+
+  # A listener's L7 policies as read, in the order they apply, including any whose rules could not
+  # be read (marked rules_error). For an overview that does not promise the rules.
+  def lb_l7_policies_as_read(listener)
+    (listener['l7policies_expanded'] || []).sort_by {|p| [p['position'].to_i, p['name'].to_s, p['id'].to_s] }
   end
 
   def lb_sort(items, field='name')

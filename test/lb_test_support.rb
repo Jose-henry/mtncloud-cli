@@ -78,6 +78,7 @@ module LbTestSupport
   CLUSTER_MEMBER_TAGS = ['morpheus:instance', 'morpheus:group:cluster:7:worker'] # mtncloud:allow-upstream-name (plugin member tags the CLI hides)
   EXTERNAL_MEMBER_TAG = 'morpheus:external' # mtncloud:allow-upstream-name (plugin member tag the CLI hides)
   STATUS_TREE_ERROR = 'Get status tree failed: octavia timed out' # mtncloud:allow-cloud-name (a cloud error the plugin passes on)
+  RULES_ERROR = 'List rules failed: octavia timed out' # mtncloud:allow-cloud-name (a cloud error the plugin passes on)
   CLOUD_ERROR = 'List members failed: octavia returned 503' # mtncloud:allow-cloud-name (a cloud error the plugin passes on)
 
   def listener_http
@@ -255,6 +256,16 @@ module LbTestSupport
     lb.delete('health_problems')
     lb.delete('health_checked')
     lb['health_error'] = STATUS_TREE_ERROR
+    answer
+  end
+
+  # A read where one L7 policy (api, on listener http) came back without its rules: the plugin
+  # leaves rules_expanded absent and sets rules_error. Everything else read fine.
+  def rules_unread_answer
+    answer = read_answer
+    policy = answer['result']['loadbalancer']['listeners'][1]['l7policies_expanded'][0]
+    policy.delete('rules_expanded')
+    policy['rules_error'] = RULES_ERROR
     answer
   end
 

@@ -49,7 +49,14 @@ EOT
         print_h2 "L7 Policies", options
         print yellow, "The L7 policies could not be read: #{lb_text(listener['l7policies_error'])}. Run the command again.", reset, "\n"
       elsif !(listener['l7policies_expanded'] || []).empty?
-        lb_print_section("L7 Policies", lb_l7_policies(listener), l7_policy_list_columns(lb), options, "No L7 policies.")
+        # every policy that was read is shown; one whose rules could not be read says so, and its
+        # rule count is unknown (load-balancer-l7-policies, which shows rules, requires them all)
+        policies = lb_l7_policies_as_read(listener)
+        lb_print_section("L7 Policies", policies, l7_policy_list_columns(lb), options, "No L7 policies.")
+        policies.each do |p|
+          next if p['rules_error'].to_s.empty?
+          print yellow, "The rules of L7 policy #{lb_label(p)} could not be read: #{lb_text(p['rules_error'])}. Run the command again.", reset, "\n"
+        end
       end
     end
   end
@@ -81,7 +88,7 @@ EOT
       "ID" => 'id',
       "Name" => 'name',
       "Action" => 'action',
-      "Rules" => lambda {|it| (it['rules_expanded'] || []).size },
+      "Rules" => lambda {|it| it['rules_error'].to_s.empty? ? (it['rules_expanded'] || []).size : 'Unknown' },
     }.merge(lb_status_columns)
   end
 
