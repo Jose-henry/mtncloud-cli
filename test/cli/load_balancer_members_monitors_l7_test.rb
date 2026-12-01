@@ -125,10 +125,10 @@ class LoadBalancerMembersMonitorsL7Test < Test::Unit::TestCase
     assert_match(/^  action: REDIRECT_TO_POOL$/, output)
     assert_match(/compare_type: STARTS_WITH/, output)
     output, = capture_output { command_for(MtnCloud::Cli::LoadBalancerL7Policies)[0].list(['web-lb', 'http', '--network', '114', '--csv']) }
-    header, *rows = output.strip.lines.collect(&:strip)
-    assert_equal policies[1].keys.join(','), header
-    assert_match(/,REDIRECT_TO_URL,/, rows[0])
-    assert_match(/,REDIRECT_TO_POOL,/, rows[1])
+    header, *rows = parse_csv(output)
+    assert_equal policies[1].keys, header
+    action = header.index('action')
+    assert_equal ['REDIRECT_TO_URL', 'REDIRECT_TO_POOL'], rows.collect {|r| r[action] }
     output, = capture_output { command_for(MtnCloud::Cli::LoadBalancerL7Policies)[0].list(['web-lb', 'http', '--network', '114']) }
     text = strip_color(output)
     assert_match(/pol-1 \| old\s+\| REDIRECT_TO_URL/, text)
@@ -140,9 +140,9 @@ class LoadBalancerMembersMonitorsL7Test < Test::Unit::TestCase
     assert_equal [pool_web['healthmonitor'].keys + ['pool_id', 'pool_name']], JSON.parse(output)['monitors'].collect(&:keys)
     output, = capture_output { command_for(MtnCloud::Cli::LoadBalancerMembers)[0].list(['web-lb', 'web', '--network', '114', '--csv']) }
     # every row has every field, so an instance-backed member keeps its instanceId in CSV too
-    header, *rows = output.strip.lines.collect(&:strip)
-    assert_equal (pool_web['members'][1].keys + ['instanceId']).join(','), header
-    assert_equal ['null', '41', 'null'], rows.collect {|r| r.split(',', -1).last }
+    header, *rows = parse_csv(output)
+    assert_equal pool_web['members'][1].keys + ['instanceId'], header
+    assert_equal ['null', '41', 'null'], rows.collect(&:last)
     assert_nothing_hidden(output)
     output, = capture_output { command_for(MtnCloud::Cli::LoadBalancerMembers)[0].get(['web-lb', 'web', 'mem-1', '--network', '114', '-y']) }
     pool_web['members'][1].keys.each {|k| assert_match(/^  #{k}:/, output) }

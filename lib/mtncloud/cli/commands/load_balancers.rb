@@ -75,7 +75,7 @@ EOT
     end
     # the plugin's own order (oldest first), which its paging follows: never re-sorted
     rows = output['loadbalancers']
-    render_response(output.merge('loadbalancers' => lb_csv_rows(rows, options)), options, 'loadbalancers') do
+    lb_render(output.merge('loadbalancers' => lb_csv_rows(rows, options)), options, 'loadbalancers') do
       print_h1 "Load Balancers", lb_access_subtitles(output, network), options
       if rows.empty?
         print cyan, (output['total'].to_i > 0 ? "No load balancers on this page." : "No load balancers found on MTN Network #{network[:label]}."), reset, "\n"
@@ -113,7 +113,7 @@ EOT
     return 0, nil if answer.nil?
     output = lb_output(answer)
     lb = output['loadbalancer']
-    render_response(output, options, 'loadbalancer') do
+    lb_render(output, options, 'loadbalancer') do
       print_h1 "Load Balancer Details", lb_access_subtitles(output, network), options
       print cyan
       print_description_list(load_balancer_columns, lb, options)
@@ -176,7 +176,7 @@ EOT
     end
     output['floatingIpPools'] = output['floatingIpPools'].sort_by {|it| [it['name'].to_s, it['externalId'].to_s] }
     output['availableFloatingIps'] = output['availableFloatingIps'].sort_by {|it| [it['address'].to_s, it['id'].to_s] }
-    render_response(output, options) do
+    lb_render(output, options) do
       print_h1 "Floating IP Options", ["MTN Network: #{network[:label]}"], options
       print_h2 "Floating IP Pools", options
       if output['floatingIpPools'].empty?

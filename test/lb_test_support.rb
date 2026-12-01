@@ -334,6 +334,12 @@ module LbTestSupport
     terminal.set_stdout(original)
   end
 
+  # The CLI's CSV output, parsed as CSV: [header, rows...].
+  def parse_csv(output, col_sep = ',')
+    require 'csv'
+    CSV.parse(output, col_sep: col_sep)
+  end
+
   def strip_color(s)
     s.gsub(/\e\[[\d;]*m/, '')
   end

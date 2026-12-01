@@ -348,9 +348,18 @@ module MtnCloud::Cli::LoadBalancerOperationsHelper
     items.collect {|it| it.is_a?(Hash) ? keys.each_with_object({}) {|k, row| row[k] = it[k] } : it }
   end
 
+  # Renders a load balancer answer as JSON, YAML or CSV, or calls the block to print it. CSV is
+  # always quoted (RFC 4180): a description, a tag or a nested value (an L7 policy's rules, a
+  # session persistence object) can hold the delimiter, quotes or line breaks, which unquoted would
+  # shift columns and rows. --delimiter and --newline are honoured as usual.
+  def lb_render(data, options, object_key = nil, &block)
+    options[:csv_quotes] = true if options[:csv]
+    render_response(data, options, object_key, &block)
+  end
+
   # Prints a list of pieces, or renders it as {key => items}.
   def lb_render_list(key, items, title, columns, output, network, options, empty_text)
-    render_response({key => lb_csv_rows(items, options)}, options, key) do
+    lb_render({key => lb_csv_rows(items, options)}, options, key) do
       print_h1 title, lb_piece_subtitles(output, network), options
       if items.empty?
         print cyan, empty_text, reset, "\n"
@@ -364,7 +373,7 @@ module MtnCloud::Cli::LoadBalancerOperationsHelper
 
   # Prints one piece, or renders it as {key => item}. The block prints any sections after it.
   def lb_render_one(key, item, title, columns, output, network, options)
-    render_response({key => item}, options, key) do
+    lb_render({key => item}, options, key) do
       print_h1 title, lb_piece_subtitles(output, network), options
       print cyan
       print_description_list(columns, item, options)

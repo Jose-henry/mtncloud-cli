@@ -32,7 +32,7 @@ class LoadBalancersCommandTest < Test::Unit::TestCase
     output, = capture_output { command_with('list' => list_answer(rows))[0].list(['--network', '114', '-j']) }
     assert_equal ['c', 'a', 'b'], JSON.parse(output)['loadbalancers'].collect {|r| r['id'] }
     output, = capture_output { command_with('list' => list_answer(rows))[0].list(['--network', '114', '--csv']) }
-    assert_equal ['c', 'a', 'b'], output.strip.lines[1..].collect {|l| l.split(',').first }
+    assert_equal ['c', 'a', 'b'], parse_csv(output)[1..].collect(&:first)
     output, = capture_output { command_with('list' => list_answer(rows))[0].list(['--network', '114']) }
     text = strip_color(output)
     assert_operator text.index('zeta'), :<, text.index('alpha')
@@ -233,7 +233,7 @@ class LoadBalancersCommandTest < Test::Unit::TestCase
     output, = capture_output { command_with('read' => read_answer)[0].get(['web-lb', '--network', '114', '-y']) }
     %w[flavor_id availability_zone health_problems vip_subnet_display].each {|k| assert_match(/^  #{k}:/, output) }
     output, = capture_output { command_with('read' => read_answer)[0].get(['web-lb', '--network', '114', '--csv']) }
-    assert_equal visible_load_balancer.keys.join(','), output.lines.first.strip
+    assert_equal visible_load_balancer.keys, parse_csv(output).first
   end
 
   def test_get_needs_one_load_balancer
