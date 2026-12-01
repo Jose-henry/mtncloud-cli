@@ -33,12 +33,35 @@ module MtnCloud::Cli::LoadBalancerOperationsHelper
   LB_UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
   LB_PAGE_SIZE_MAX = 500
 
-  # Connects and sets up the interfaces the load balancer commands use.
+  # Connects and sets up the interfaces the load balancer commands use. A dry run sends nothing,
+  # so it gets a client that needs no login (see lb_preview_client).
   def lb_connect(options)
-    @api_client = establish_remote_appliance_connection(options)
+    @api_client = options[:dry_run] ? lb_preview_client(options) : establish_remote_appliance_connection(options)
     @load_balancer_operations_interface = @api_client.load_balancer_operations
     @networks_interface = @api_client.networks
     @lb_reads = {}
+  end
+
+  # The client a dry run prints its request with: the selected remote's URL (--remote-url, --remote
+  # or the current remote) and no credentials. It never prompts, never reads a saved login and
+  # never refreshes one, so a preview works without logging in and never shows an access token.
+  def lb_preview_client(options)
+    url = if options[:remote_url]
+      options[:remote_url]
+    else
+      appliance = options[:remote] ? ::MtnCloud::Cli::Remote.load_remote(options[:remote]) : ::MtnCloud::Cli::Remote.load_active_remote
+      if appliance.nil?
+        if ::MtnCloud::Cli::Remote.appliances.empty?
+          raise_command_error "No remote appliances exist, see the command `remote add`."
+        elsif options[:remote]
+          raise_command_error "Remote appliance not found by the name '#{options[:remote]}', see `remote list`"
+        else
+          raise_command_error "#{command_name} requires a remote to be specified, try the option -r [remote] or see the command `remote use`"
+        end
+      end
+      appliance[:url] || appliance[:host]
+    end
+    MtnCloud::APIClient.new(nil, nil, nil, url)
   end
 
   def load_balancer_operations_interface
