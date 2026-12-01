@@ -166,8 +166,16 @@ EOT
     answer = lb_run('fip-options', {'networkId' => network[:id]}, network, options)
     return 0, nil if answer.nil?
     output = lb_output(answer)
-    output['floatingIpPools'] = (output['floatingIpPools'] || []).sort_by {|it| [it['name'].to_s, it['externalId'].to_s] }
-    output['availableFloatingIps'] = (output['availableFloatingIps'] || []).sort_by {|it| [it['address'].to_s, it['id'].to_s] }
+    # The plugin always answers with both lists; an empty list is a real "none". A list that is
+    # missing or not a list of objects is an unexpected answer, never shown as "none".
+    {'floatingIpPools' => 'floating IP pools', 'availableFloatingIps' => 'free floating IPs'}.each do |key, what|
+      list = output[key]
+      if !list.is_a?(Array) || !list.all? {|it| it.is_a?(Hash) }
+        raise lb_error("The floating IP options answered without a list of #{what}. Try again.", :unexpected, 'fip-options')
+      end
+    end
+    output['floatingIpPools'] = output['floatingIpPools'].sort_by {|it| [it['name'].to_s, it['externalId'].to_s] }
+    output['availableFloatingIps'] = output['availableFloatingIps'].sort_by {|it| [it['address'].to_s, it['id'].to_s] }
     render_response(output, options) do
       print_h1 "Floating IP Options", ["MTN Network: #{network[:label]}"], options
       print_h2 "Floating IP Pools", options

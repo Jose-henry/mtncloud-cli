@@ -297,11 +297,14 @@ module LbTestSupport
                   'fresh' => false, 'source' => 'store', 'stale' => false, 'ageMs' => 1200}.merge(extra)}
   end
 
-  def fip_answer
-    {'success' => true, 'action' => 'fip-options', 'networkAccess' => 'owner',
-     'result' => {'success' => true,
-                  'floatingIpPools' => [{'name' => 'public-b', 'externalId' => 'ext-b'}, {'name' => 'public-a', 'externalId' => 'ext-a'}],
-                  'availableFloatingIps' => [{'id' => 'fip-2', 'address' => '198.51.100.9'}, {'id' => 'fip-1', 'address' => '198.51.100.8'}]}}
+  # The task's answer to fip-options, as the plugin's optionFloatingIpPools route builds it: both
+  # lists, each row with the value the console's attach form uses. `result` replaces the result.
+  def fip_answer(result = nil)
+    result ||= {'floatingIpPools' => [{'name' => 'public-b', 'value' => 'pool:ext-b', 'externalId' => 'ext-b', 'id' => 12},
+                                     {'name' => 'public-a', 'value' => 'pool:ext-a', 'externalId' => 'ext-a', 'id' => 11}],
+                'availableFloatingIps' => [{'name' => '198.51.100.9', 'value' => 'fip:fip-2', 'id' => 'fip-2', 'address' => '198.51.100.9'},
+                                         {'name' => '198.51.100.8', 'value' => 'fip:fip-1', 'id' => 'fip-1', 'address' => '198.51.100.8'}]}
+    {'success' => true, 'action' => 'fip-options', 'networkAccess' => 'owner', 'result' => result}
   end
 
   # Builds a command with scripted interfaces. Nothing connects to a remote.

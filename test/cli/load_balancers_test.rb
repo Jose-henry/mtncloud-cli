@@ -255,6 +255,41 @@ class LoadBalancersCommandTest < Test::Unit::TestCase
     assert_equal %w[floatingIpPools availableFloatingIps networkAccess], JSON.parse(output).keys
   end
 
+  def test_floating_ip_options_explicitly_empty_is_none
+    answer = fip_answer({'floatingIpPools' => [], 'availableFloatingIps' => []})
+    output, result = capture_output { command_with('fip-options' => answer)[0].floating_ip_options(['--network', '114']) }
+    assert_equal [0, nil], result
+    text = strip_color(output)
+    assert_match(/No floating IP pools\./, text)
+    assert_match(/No free floating IPs\./, text)
+    output, = capture_output { command_with('fip-options' => answer)[0].floating_ip_options(['--network', '114', '-j']) }
+    json = JSON.parse(output)
+    assert_equal [[], []], [json['floatingIpPools'], json['availableFloatingIps']]
+  end
+
+  def test_floating_ip_options_missing_or_malformed_is_an_error_never_none
+    pools = fip_answer['result']['floatingIpPools']
+    free = fip_answer['result']['availableFloatingIps']
+    {
+      'no lists at all' => [{}, 'floating IP pools'],
+      'no pools' => [{'availableFloatingIps' => free}, 'floating IP pools'],
+      'no free addresses' => [{'floatingIpPools' => pools}, 'free floating IPs'],
+      'pools null' => [{'floatingIpPools' => nil, 'availableFloatingIps' => free}, 'floating IP pools'],
+      'pools not a list' => [{'floatingIpPools' => 'public-a', 'availableFloatingIps' => free}, 'floating IP pools'],
+      'pools not objects' => [{'floatingIpPools' => ['public-a'], 'availableFloatingIps' => free}, 'floating IP pools'],
+      'free addresses not a list' => [{'floatingIpPools' => pools, 'availableFloatingIps' => {'id' => 'fip-1'}}, 'free floating IPs'],
+    }.each do |label, (result, what)|
+      [[], ['-j'], ['--csv']].each do |format|
+        command, = command_with('fip-options' => fip_answer(result))
+        err = assert_raise(MtnCloud::Cli::LoadBalancerError, "#{label} #{format.join}") do
+          capture_output { command.floating_ip_options(['--network', '114'] + format) }
+        end
+        assert_equal :unexpected, err.kind
+        assert_equal "The floating IP options answered without a list of #{what}. Try again.", err.message, label
+      end
+    end
+  end
+
   ## not available yet
 
   def test_writes_are_not_available_and_send_nothing
