@@ -23,6 +23,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "ffi", "1.15.5" # Fix for mismatched deps: https://github.com/ffi/ffi/issues/1103
   spec.add_development_dependency "bundler", ">= 2.2"
   spec.add_development_dependency "rake"
+  spec.add_development_dependency "csv" # the tests parse CSV output; not a default gem from Ruby 3.4
   spec.add_dependency 'term-ansicolor', '~> 1.3.0'
   spec.add_dependency "rest-client", "2.0.2"
   spec.add_dependency 'multipart-post'
